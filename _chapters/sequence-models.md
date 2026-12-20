@@ -139,7 +139,7 @@ The fix, proposed in 2014, was to let the decoder look back at *every* encoder s
 
 ### LSTM: gates and a conveyor belt
 
-The **LSTM** (1997) attacks vanishing gradients directly. It adds a second state, the **cell state** *c*, which acts as protected long-term memory. The hidden state *h* is the working output.
+The **LSTM** (1997, with the forget gate added in 2000) attacks vanishing gradients directly. It adds a second state, the **cell state** *c*, which acts as protected long-term memory. The hidden state *h* is the working output.
 
 Three **gates** control the cell. Each gate outputs numbers between 0 and 1 for every memory slot, like a dimmer switch.
 
@@ -252,5 +252,9 @@ Then answer without looking back:
 
 ### Sources
 
+* Sepp Hochreiter and Jürgen Schmidhuber, "Long Short-Term Memory," *Neural Computation* (1997): the original LSTM, with a constant-weight cell path and input/output gates.
+* Felix A. Gers, Jürgen Schmidhuber, and Fred Cummins, "Learning to Forget: Continual Prediction with LSTM," *Neural Computation* (2000): adds the forget gate.
+* Dzmitry Bahdanau, Kyunghyun Cho, and Yoshua Bengio, [Neural Machine Translation by Jointly Learning to Align and Translate](https://arxiv.org/abs/1409.0473) (2014): attention over encoder states, fixing the single-vector bottleneck.
+* Ashish Vaswani et al., [Attention Is All You Need](https://arxiv.org/abs/1706.03762) (2017): drops recurrence entirely; self-attention plus residual connections.
 * Chris Olah, [Understanding LSTM Networks](https://colah.github.io/posts/2015-08-Understanding-LSTMs/) (2015): the clearest walkthrough of the gates, the conveyor-belt cell state, and why long-term dependencies are hard.
 * Andrej Karpathy, [The Unreasonable Effectiveness of Recurrent Neural Networks](https://karpathy.github.io/2015/05/21/rnn-effectiveness/) (2015): character-level RNNs on real data, and what their hidden units learn.
