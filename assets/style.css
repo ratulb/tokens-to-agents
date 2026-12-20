@@ -117,9 +117,8 @@ details[open] summary { margin-bottom: .8rem; }
 
 /* Section collapsibles (chapter pages, e.g. Sequence Models). The summary
    stands in for an h3 like the overview sections above; it also carries a
-   one-line takeaway (.k) that stays visible when collapsed, and each opened
-   section starts with a spoken line (.say). Scoped with .sec so the overview
-   summaries and .answer boxes below are untouched. */
+   one-line takeaway (.k) that stays visible when collapsed. Scoped with .sec
+   so the overview summaries and .answer boxes below are untouched. */
 .content details.sec { margin: 1.8rem 0; }
 .content details.sec > summary { list-style: none; }
 .content details.sec > summary::-webkit-details-marker { display: none; }
@@ -133,12 +132,6 @@ details[open] summary { margin-bottom: .8rem; }
   font-weight: 400;
   color: var(--muted);
   margin-top: .15rem;
-}
-.content details.sec .say {
-  border-left: 3px solid var(--accent);
-  padding-left: 1rem;
-  margin: 1rem 0;
-  color: var(--muted);
 }
 /* Nested depth: equations, tanh, per-question answers sit inside a section. */
 .content details.sec details.sec { margin: .9rem 0; }

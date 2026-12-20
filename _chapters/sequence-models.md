@@ -7,16 +7,10 @@ description: >
   Recurrence, the running summary, vanishing gradients, and the LSTM gates that fixed them.
 ---
 
-### In 60 seconds
+### Where the story starts
 Language is a **sequence**. Order matters ("dog bites man" is not "man bites dog"). Length varies. A model has to read inputs of any length using a fixed set of weights.
 
 The first serious answer was **recurrence**: read one token at a time and carry a summary forward. It worked well enough to power the first generation of neural translation and speech systems.
-
-**The story in three beats:**
-
-1. **A fixed-size running summary forgets.** Each step multiplies the old state by about one half, then squashes it.
-2. **The LSTM protects memory.** Its cell is updated by adding, so a forget gate near 1 keeps the signal — and the gradient — alive.
-3. **Attention fixes the bottleneck, and the Transformer drops recurrence.** Every token stays visible, but inference state grows: the KV cache.
 
 Its failures are the reason everything in [Attention]({{ '/attention/' | relative_url }}) and the [Transformer]({{ '/transformer/' | relative_url }}) exists. Read this topic as a list of problems, because attention is the answer to each.
 
@@ -24,8 +18,6 @@ Each token arrives as a vector. [Tokenization]({{ '/tokenization/' | relative_ur
 
 <details markdown="block" class="sec" id="idea-running-summary" open>
 <summary><span class="t">The idea: a running summary</span><span class="k">One cell, reused at every step; the state is the only memory.</span></summary>
-
-<p class="say"><strong>Say it:</strong> An RNN reads one token at a time and rewrites a fixed-size notepad.</p>
 
 An RNN keeps a **hidden state** *h*: a vector of fixed size. It is the model's memory. At every step it reads the new token *x* and rewrites the state:
 
@@ -48,8 +40,6 @@ For language modeling, the model reads tokens 1 to *t* and predicts token *t+1*.
 
 <details markdown="block" class="sec" id="worked-example">
 <summary><span class="t">A worked example: a tiny RNN forgets</span><span class="k">Step 1's signal is almost gone by step 5. Nothing decided to forget; the arithmetic did.</span></summary>
-
-<p class="say"><strong>Say it:</strong> Each step multiplies the old state by one half, then squashes it.</p>
 
 Use the smallest possible RNN: one number as state, with `h(t) = tanh(1.0 · x(t) + 0.5 · h(t-1))` and `h(0) = 0`.
 
@@ -116,8 +106,6 @@ Two readings matter later. The derivative is **at most 1**, reached at `x = 0`. 
 <details markdown="block" class="sec" id="training-vanishing-gradient">
 <summary><span class="t">Training and the vanishing gradient</span><span class="k">The gradient is a product of k factors: below 1 it vanishes, above 1 it explodes.</span></summary>
 
-<p class="say"><strong>Say it:</strong> Shared weights compound — the same matrix, raised to a high power.</p>
-
 RNNs are trained by **backpropagation through time (BPTT)**. Unroll the loop across the sequence (the unrolled diagram above), and you get a very deep network in which every layer shares the same weights. Then run ordinary backpropagation through it.
 
 The gradient from step *t* back to step *t-k* is a product of *k* factors. If they are typically below 1, the product shrinks. If above 1, it grows.
@@ -152,8 +140,6 @@ A common workaround is **truncated BPTT**: backpropagate through only the last *
 <details markdown="block" class="sec" id="two-more-limits">
 <summary><span class="t">Two more limits: sequential and bottlenecked</span><span class="k">RNNs cannot parallelise, and squeeze everything through one vector.</span></summary>
 
-<p class="say"><strong>Say it:</strong> Step t needs step t-1, and classic translation handed the decoder one fixed-size vector for the whole source sentence.</p>
-
 **It cannot run in parallel.** Step *t* needs `h(t-1)`, which needs `h(t-2)`, and so on. A GPU is built to do thousands of things at once, and an RNN hands it one step at a time. Training time grows with sequence length.
 
 **One vector carries everything.** In the classic translation setup, an encoder RNN reads the whole source sentence. Its final state is handed to a decoder RNN, which writes the translation. That final state is one fixed-size vector, whether the sentence has 5 words or 50. Quality dropped as sentences got longer.
@@ -166,8 +152,6 @@ The fix, proposed in 2014, was to let the decoder look back at *every* encoder s
 
 <details markdown="block" class="sec" id="lstm-gates" open>
 <summary><span class="t">LSTM: gates and a conveyor belt</span><span class="k">The cell is updated by adding, so a gate near 1 keeps the signal alive.</span></summary>
-
-<p class="say"><strong>Say it:</strong> Protect the memory on a conveyor belt, then reveal only part of it.</p>
 
 The **LSTM** (1997, with the forget gate added in 2000) attacks vanishing gradients directly. It adds a second state, the **cell state** *c*, which acts as protected long-term memory. The hidden state *h* is the working output.
 
@@ -233,8 +217,6 @@ Four weight sets instead of one. With 128 inputs and a hidden size of 256, a pla
 <details markdown="block" class="sec" id="variants-worth-knowing">
 <summary><span class="t">Variants worth knowing</span><span class="k">GRU, stacked and bidirectional are tweaks on the same idea.</span></summary>
 
-<p class="say"><strong>Say it:</strong> Same loop, small changes: fewer gates, more layers, or both directions.</p>
-
 * **GRU** (2014). Two gates instead of three, no separate cell state. About three quarters of the LSTM's parameters, with similar accuracy on many tasks.
 * **Stacked RNNs.** Feed one layer's outputs into the next layer, for depth.
 * **Bidirectional RNNs.** One pass left-to-right, one right-to-left, then combine. This suits understanding tasks such as tagging, where the whole sentence is available. It cannot be used for generation, because generation has no future to read.
@@ -244,8 +226,6 @@ Four weight sets instead of one. With 128 inputs and a hidden size of 256, a pla
 <details markdown="block" class="sec" id="what-a-trained-rnn-actually-learns">
 <summary><span class="t">What a trained RNN actually learns</span><span class="k">Nobody coded the quote detector; training found it.</span></summary>
 
-<p class="say"><strong>Say it:</strong> Tracking structure improves next-character prediction, so hidden units learn it.</p>
-
 None of this structure is hardcoded. Train a character-level LSTM on a big text and it discovers structure nobody labeled: Karpathy's models, trained on Shakespeare, Wikipedia markdown and the Linux source, keep quotes balanced, close brackets in the correct nested order, indent code and close XML tags properly. Individual hidden units become readable - one fires inside quotes, one inside URLs, one counts depth inside a `[[ ... ]]` link. Nobody designed the quote detector; training found that tracking it improved next-character prediction. Samples evolve in a telling order: word boundaries first, then short words, then long words, then themes that span many words (Karpathy, 2015).
 
 Why the state is unavoidable: in "hello", the first `l` is followed by `l`, the second by `o`. The same input needs different answers, so the model cannot decide from the character alone - it must know where it is.
@@ -254,8 +234,6 @@ Why the state is unavoidable: in "hello", the first `l` is followed by `l`, the 
 
 <details markdown="block" class="sec" id="rnn-lstm-transformer-side-by-side" open>
 <summary><span class="t">RNN, LSTM and Transformer side by side</span><span class="k">The Transformer pays for its power with a state that grows.</span></summary>
-
-<p class="say"><strong>Say it:</strong> Direct paths win on recall and parallelism; the bill is a KV cache that grows with length.</p>
 
 | | RNN | LSTM | Transformer |
 |---|---|---|---|
@@ -288,8 +266,6 @@ Put a number on it: a Llama-3-8B-class model in FP16 uses about 128 KiB of KV ca
 
 <details markdown="block" class="sec" id="try-it">
 <summary><span class="t">Try it</span><span class="k">Run it to see the numbers.</span></summary>
-
-<p class="say"><strong>Say it:</strong> Three short computations: forgetting, repeated multiplication, one LSTM step.</p>
 
 ```python
 import numpy as np
