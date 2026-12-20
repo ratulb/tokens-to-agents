@@ -115,6 +115,35 @@ details summary {
 details summary:hover { color: var(--accent); }
 details[open] summary { margin-bottom: .8rem; }
 
+/* Section collapsibles (chapter pages, e.g. Sequence Models). The summary
+   stands in for an h3 like the overview sections above; it also carries a
+   one-line takeaway (.k) that stays visible when collapsed, and each opened
+   section starts with a spoken line (.say). Scoped with .sec so the overview
+   summaries and .answer boxes below are untouched. */
+.content details.sec { margin: 1.8rem 0; }
+.content details.sec > summary { list-style: none; }
+.content details.sec > summary::-webkit-details-marker { display: none; }
+.content details.sec > summary::before { content: "▸ "; color: var(--accent); }
+.content details.sec[open] > summary::before { content: "▾ "; }
+.content details.sec > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.content details.sec summary .t { font-weight: 600; }
+.content details.sec summary .k {
+  display: block;
+  font-size: .85em;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: .15rem;
+}
+.content details.sec .say {
+  border-left: 3px solid var(--accent);
+  padding-left: 1rem;
+  margin: 1rem 0;
+  color: var(--muted);
+}
+/* Nested depth: equations, tanh, per-question answers sit inside a section. */
+.content details.sec details.sec { margin: .9rem 0; }
+.content details.sec details.sec > summary { font-size: 1rem; }
+
 /* Self-check answers: a boxed click-to-reveal answer, not an overview
    section. Scoped with .answer so the h3-like overview summaries above are
    untouched. Ported from the source notes' .content details rules. */

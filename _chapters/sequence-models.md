@@ -7,18 +7,25 @@ description: >
   Recurrence, the running summary, vanishing gradients, and the LSTM gates that fixed them.
 ---
 
-
-### Where the story starts
-
+### In 60 seconds
 Language is a **sequence**. Order matters ("dog bites man" is not "man bites dog"). Length varies. A model has to read inputs of any length using a fixed set of weights.
 
 The first serious answer was **recurrence**: read one token at a time and carry a summary forward. It worked well enough to power the first generation of neural translation and speech systems.
+
+**The story in three beats:**
+
+1. **A fixed-size running summary forgets.** Each step multiplies the old state by about one half, then squashes it.
+2. **The LSTM protects memory.** Its cell is updated by adding, so a forget gate near 1 keeps the signal — and the gradient — alive.
+3. **Attention fixes the bottleneck, and the Transformer drops recurrence.** Every token stays visible, but inference state grows: the KV cache.
 
 Its failures are the reason everything in [Attention]({{ '/attention/' | relative_url }}) and the [Transformer]({{ '/transformer/' | relative_url }}) exists. Read this topic as a list of problems, because attention is the answer to each.
 
 Each token arrives as a vector. [Tokenization]({{ '/tokenization/' | relative_url }}) explains how text becomes those vectors.
 
-### The idea: a running summary
+<details markdown="block" class="sec" id="idea-running-summary" open>
+<summary><span class="t">The idea: a running summary</span><span class="k">One cell, reused at every step; the state is the only memory.</span></summary>
+
+<p class="say"><strong>Say it:</strong> An RNN reads one token at a time and rewrites a fixed-size notepad.</p>
 
 An RNN keeps a **hidden state** *h*: a vector of fixed size. It is the model's memory. At every step it reads the new token *x* and rewrites the state:
 
@@ -37,38 +44,16 @@ Two properties define an RNN:
 
 For language modeling, the model reads tokens 1 to *t* and predicts token *t+1*. This is the same objective that the [Transformer]({{ '/transformer/' | relative_url }}) uses.
 
-### A worked example: a tiny RNN forgets
+</details>
+
+<details markdown="block" class="sec" id="worked-example">
+<summary><span class="t">A worked example: a tiny RNN forgets</span><span class="k">Step 1's signal is almost gone by step 5. Nothing decided to forget; the arithmetic did.</span></summary>
+
+<p class="say"><strong>Say it:</strong> Each step multiplies the old state by one half, then squashes it.</p>
 
 Use the smallest possible RNN: one number as state, with `h(t) = tanh(1.0 · x(t) + 0.5 · h(t-1))` and `h(0) = 0`.
 
-Feed it a strong signal at step 1, then nothing. Every number below passes through `tanh`, so pin that function down first.
-
-**The squashing function, tanh.**
-
-*Formula and equivalent forms.*
-
-```
-tanh(x) = (e^x - e^-x) / (e^x + e^-x)
-        = (e^(2x) - 1) / (e^(2x) + 1)   multiply top and bottom by e^x
-        = sinh(x) / cosh(x)            hyperbolic sine over hyperbolic cosine
-```
-
-*Squashing.* Whatever goes in, the output is stuck in a fixed range:
-
-* **Bounded.** `-1 < tanh(x) < 1` for every finite `x`, and it never reaches either end. `tanh(0) = 0`, and it is odd: `tanh(-x) = -tanh(x)`.
-* **Monotonic.** Strictly increasing: a bigger input always gives a bigger output.
-* **Saturating.** The larger `|x|`, the closer to ±1 and the flatter the curve: `tanh(1) = 0.7616`, `tanh(2) = 0.9640`, `tanh(3) = 0.9951`.
-* **Near-linear at 0.** The slope at the origin is exactly 1, so small inputs pass through almost unchanged.
-
-That is what "squashing" means: the RNN state can never blow up, because each step rewrites it inside (-1, 1). The price is that it can never store more than a bounded amount either.
-
-*Derivative.* From the quotient rule on the formula above:
-
-```
-d/dx tanh(x) = 1 - tanh(x)^2 = sech(x)^2
-```
-
-Two readings matter later. The derivative is **at most 1**, reached at `x = 0`. On its own it can only shrink a gradient, never amplify it - any amplification has to come from the weight. And where `tanh` saturates, `h` is near ±1 and the derivative is near 0.
+Feed it a strong signal at step 1, then nothing. Every number below passes through `tanh` — the nested note at the end of this section pins that function down.
 
 **The numbers.** Start from `h(0) = 0`. Each step computes `z(t) = 1.0 · x(t) + 0.5 · h(t-1)`, then `h(t) = tanh(z(t))`:
 
@@ -96,7 +81,42 @@ Notice why the factors sit near 0.5 and not near 1. From step 2 on, the state ha
 
 For a sequence of *k* steps the product is roughly `0.5^k`: `0.5^10 ≈ 0.001`. That single line is the vanishing gradient. And if `|W_h|` were greater than 1, the factors could exceed 1 and the same product would grow - the exploding gradient.
 
-### Training and the vanishing gradient
+<details markdown="block" class="sec" id="pin-down-tanh">
+<summary><span class="t">Pin down tanh</span><span class="k">Bounded in (-1, 1); its derivative is at most 1, and near 0 where it saturates.</span></summary>
+
+*Formula and equivalent forms.*
+
+```
+tanh(x) = (e^x - e^-x) / (e^x + e^-x)
+        = (e^(2x) - 1) / (e^(2x) + 1)   multiply top and bottom by e^x
+        = sinh(x) / cosh(x)            hyperbolic sine over hyperbolic cosine
+```
+
+*Squashing.* Whatever goes in, the output is stuck in a fixed range:
+
+* **Bounded.** `-1 < tanh(x) < 1` for every finite `x`, and it never reaches either end. `tanh(0) = 0`, and it is odd: `tanh(-x) = -tanh(x)`.
+* **Monotonic.** Strictly increasing: a bigger input always gives a bigger output.
+* **Saturating.** The larger `|x|`, the closer to ±1 and the flatter the curve: `tanh(1) = 0.7616`, `tanh(2) = 0.9640`, `tanh(3) = 0.9951`.
+* **Near-linear at 0.** The slope at the origin is exactly 1, so small inputs pass through almost unchanged.
+
+That is what "squashing" means: the RNN state can never blow up, because each step rewrites it inside (-1, 1). The price is that it can never store more than a bounded amount either.
+
+*Derivative.* From the quotient rule on the formula above:
+
+```
+d/dx tanh(x) = 1 - tanh(x)^2 = sech(x)^2
+```
+
+Two readings matter later. The derivative is **at most 1**, reached at `x = 0`. On its own it can only shrink a gradient, never amplify it - any amplification has to come from the weight. And where `tanh` saturates, `h` is near ±1 and the derivative is near 0.
+
+</details>
+
+</details>
+
+<details markdown="block" class="sec" id="training-vanishing-gradient">
+<summary><span class="t">Training and the vanishing gradient</span><span class="k">The gradient is a product of k factors: below 1 it vanishes, above 1 it explodes.</span></summary>
+
+<p class="say"><strong>Say it:</strong> Shared weights compound — the same matrix, raised to a high power.</p>
 
 RNNs are trained by **backpropagation through time (BPTT)**. Unroll the loop across the sequence (the unrolled diagram above), and you get a very deep network in which every layer shares the same weights. Then run ordinary backpropagation through it.
 
@@ -127,7 +147,12 @@ Clipping solves exploding. Nothing so cheap solves vanishing. That needed a new 
 
 A common workaround is **truncated BPTT**: backpropagate through only the last *K* steps. It is cheap, and it caps how far back learning can reach.
 
-### Two more limits: sequential and bottlenecked
+</details>
+
+<details markdown="block" class="sec" id="two-more-limits">
+<summary><span class="t">Two more limits: sequential and bottlenecked</span><span class="k">RNNs cannot parallelise, and squeeze everything through one vector.</span></summary>
+
+<p class="say"><strong>Say it:</strong> Step t needs step t-1, and classic translation handed the decoder one fixed-size vector for the whole source sentence.</p>
 
 **It cannot run in parallel.** Step *t* needs `h(t-1)`, which needs `h(t-2)`, and so on. A GPU is built to do thousands of things at once, and an RNN hands it one step at a time. Training time grows with sequence length.
 
@@ -137,7 +162,12 @@ A common workaround is **truncated BPTT**: backpropagate through only the last *
 
 The fix, proposed in 2014, was to let the decoder look back at *every* encoder state and weight them by relevance. That is attention. It first appeared as an add-on to RNNs. Three years later the Transformer showed that the RNN underneath was no longer needed ([Attention]({{ '/attention/' | relative_url }}) and [Transformer]({{ '/transformer/' | relative_url }})).
 
-### LSTM: gates and a conveyor belt
+</details>
+
+<details markdown="block" class="sec" id="lstm-gates" open>
+<summary><span class="t">LSTM: gates and a conveyor belt</span><span class="k">The cell is updated by adding, so a gate near 1 keeps the signal alive.</span></summary>
+
+<p class="say"><strong>Say it:</strong> Protect the memory on a conveyor belt, then reveal only part of it.</p>
 
 The **LSTM** (1997, with the forget gate added in 2000) attacks vanishing gradients directly. It adds a second state, the **cell state** *c*, which acts as protected long-term memory. The hidden state *h* is the working output.
 
@@ -148,6 +178,9 @@ Three **gates** control the cell. Each gate outputs numbers between 0 and 1 for 
 * **Output gate:** how much of the memory to reveal.
 
 <div class="fig"><svg viewBox="0 0 780 360" role="img" aria-label="LSTM cell with forget, input and output gates acting on a cell state conveyor belt"><defs><marker id="f24a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="d-head"/></marker><marker id="f24r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="d-head-acc"/></marker></defs><line x1="20" y1="70" x2="736" y2="70" class="d-acc" marker-end="url(#f24r)"/><text x="20" y="44" text-anchor="start" class="d-h">cell state c(t-1)</text><text x="740" y="44" text-anchor="end" class="d-h">c(t)</text><circle cx="200" cy="70" r="14" class="d-box"/><text x="200" y="75" text-anchor="middle" class="d-t">×</text><text x="200" y="46" text-anchor="middle" class="d-ts">forget old</text><rect x="158" y="200" width="84" height="46" rx="8" class="d-box"/><text x="200.0" y="220.0" text-anchor="middle" class="d-t">σ</text><text x="200.0" y="237.0" text-anchor="middle" class="d-ts">forget</text><line x1="200" y1="198" x2="200" y2="86" class="d-line" marker-end="url(#f24a)"/><circle cx="360" cy="140" r="14" class="d-box"/><text x="360" y="145" text-anchor="middle" class="d-t">×</text><circle cx="360" cy="70" r="14" class="d-box"/><text x="360" y="75" text-anchor="middle" class="d-t">+</text><text x="360" y="46" text-anchor="middle" class="d-ts">write new</text><rect x="278" y="200" width="84" height="46" rx="8" class="d-box"/><text x="320.0" y="220.0" text-anchor="middle" class="d-t">σ</text><text x="320.0" y="237.0" text-anchor="middle" class="d-ts">input</text><rect x="398" y="200" width="84" height="46" rx="8" class="d-box"/><text x="440.0" y="220.0" text-anchor="middle" class="d-t">tanh</text><text x="440.0" y="237.0" text-anchor="middle" class="d-ts">candidate</text><path d="M320 198 V140 H344" class="d-line" marker-end="url(#f24a)"/><path d="M440 198 V140 H376" class="d-line" marker-end="url(#f24a)"/><line x1="360" y1="124" x2="360" y2="86" class="d-line" marker-end="url(#f24a)"/><circle cx="640" cy="70" r="3.5" class="d-dot"/><rect x="615" y="96" width="50" height="26" rx="8" class="d-box"/><text x="640.0" y="114.0" text-anchor="middle" class="d-t">tanh</text><line x1="640" y1="70" x2="640" y2="94" class="d-line" marker-end="url(#f24a)"/><circle cx="640" cy="160" r="14" class="d-box"/><text x="640" y="165" text-anchor="middle" class="d-t">×</text><line x1="640" y1="124" x2="640" y2="144" class="d-line" marker-end="url(#f24a)"/><rect x="598" y="200" width="84" height="46" rx="8" class="d-box"/><text x="640.0" y="220.0" text-anchor="middle" class="d-t">σ</text><text x="640.0" y="237.0" text-anchor="middle" class="d-ts">output</text><line x1="640" y1="198" x2="640" y2="176" class="d-line" marker-end="url(#f24a)"/><line x1="656" y1="160" x2="736" y2="160" class="d-line" marker-end="url(#f24a)"/><text x="740" y="150" text-anchor="end" class="d-h">h(t)</text><text x="700" y="182" text-anchor="middle" class="d-ts">read out</text><line x1="20" y1="300" x2="640" y2="300" class="d-line"/><line x1="200" y1="300" x2="200" y2="248" class="d-line" marker-end="url(#f24a)"/><line x1="320" y1="300" x2="320" y2="248" class="d-line" marker-end="url(#f24a)"/><line x1="440" y1="300" x2="440" y2="248" class="d-line" marker-end="url(#f24a)"/><line x1="640" y1="300" x2="640" y2="248" class="d-line" marker-end="url(#f24a)"/><text x="20" y="290" text-anchor="start" class="d-h">h(t-1)</text><text x="350" y="324" text-anchor="middle" class="d-ts">x(t) joins h(t-1): [h(t-1), x(t)] feeds every gate</text><text x="350" y="346" text-anchor="middle" class="d-ts">Gates output numbers between 0 and 1. They act as dimmer switches.</text></svg><div class="figcap">An LSTM cell. The cell state on top is a conveyor belt. Gates decide what is removed, written and read out.</div></div>
+
+<details markdown="block" class="sec" id="lstm-equations">
+<summary><span class="t">Equations</span><span class="k">Four weight sets: forget, input, candidate, output.</span></summary>
 
 ```
 f = σ( W_f · [h(t-1), x(t)] + b_f )      forget gate
@@ -161,7 +194,12 @@ h(t) = o ⊙ tanh( c(t) )                  output
 
 (⊙ means element by element.)
 
-**One step, with numbers.** Say the old memory is `c(t-1) = 1.0` and the gates come out as f = 0.9, i = 0.2, o = 0.7, with candidate g = 0.5.
+</details>
+
+<details markdown="block" class="sec" id="lstm-one-step">
+<summary><span class="t">One step, with numbers</span><span class="k">0.9 × 1.0 + 0.2 × 0.5 = 1.00, so h = 0.7 × tanh(1.00) = 0.533.</span></summary>
+
+Say the old memory is `c(t-1) = 1.0` and the gates come out as f = 0.9, i = 0.2, o = 0.7, with candidate g = 0.5.
 
 ```
 c(t) = 0.9 × 1.0 + 0.2 × 0.5 = 1.00
@@ -170,27 +208,54 @@ h(t) = 0.7 × tanh(1.00)      = 0.7 × 0.762 = 0.533
 
 The cell kept 90% of its old memory and wrote a little of the new candidate.
 
-**Why this fixes vanishing gradients.** Look at the update: `c(t) = f ⊙ c(t-1) + ...`. The memory is updated by *adding*, and the old memory is carried through, scaled by *f*. The gradient along the cell path is a product of *f* values, not of repeatedly squashed matrix products.
+</details>
+
+<details markdown="block" class="sec" id="lstm-why-it-works">
+<summary><span class="t">Why this fixes vanishing gradients</span><span class="k">Along the cell path, the gradient is a product of forget-gate values — learnable, and keepable near 1.</span></summary>
+
+Look at the update: `c(t) = f ⊙ c(t-1) + ...`. The memory is updated by *adding*, and the old memory is carried through, scaled by *f*. The gradient along the cell path is a product of *f* values, not of repeatedly squashed matrix products.
 
 If the forget gate stays near 1, the signal survives. Over 100 steps, `0.99^100 = 0.366`, compared with `0.9^100 = 0.00003` in the chart above. And the network *learns* the gate values, separately for each memory slot and each input.
 
 This additive path is the same idea as a **residual connection** in the [Transformer]({{ '/transformer/' | relative_url }}): `output = x + Sublayer(x)`. The route that makes deep Transformers trainable is the route the LSTM found for long sequences.
 
-**What it costs.** Four weight sets instead of one. With 128 inputs and a hidden size of 256, a plain RNN layer has 98,560 parameters and an LSTM layer has 394,240.
+</details>
 
-### Variants worth knowing
+<details markdown="block" class="sec" id="lstm-cost">
+<summary><span class="t">What it costs</span><span class="k">About four times a plain RNN layer: 394,240 vs 98,560 parameters (128 inputs, hidden size 256).</span></summary>
+
+Four weight sets instead of one. With 128 inputs and a hidden size of 256, a plain RNN layer has 98,560 parameters and an LSTM layer has 394,240.
+
+</details>
+
+</details>
+
+<details markdown="block" class="sec" id="variants-worth-knowing">
+<summary><span class="t">Variants worth knowing</span><span class="k">GRU, stacked and bidirectional are tweaks on the same idea.</span></summary>
+
+<p class="say"><strong>Say it:</strong> Same loop, small changes: fewer gates, more layers, or both directions.</p>
 
 * **GRU** (2014). Two gates instead of three, no separate cell state. About three quarters of the LSTM's parameters, with similar accuracy on many tasks.
 * **Stacked RNNs.** Feed one layer's outputs into the next layer, for depth.
 * **Bidirectional RNNs.** One pass left-to-right, one right-to-left, then combine. This suits understanding tasks such as tagging, where the whole sentence is available. It cannot be used for generation, because generation has no future to read.
 
-### What a trained RNN actually learns
+</details>
+
+<details markdown="block" class="sec" id="what-a-trained-rnn-actually-learns">
+<summary><span class="t">What a trained RNN actually learns</span><span class="k">Nobody coded the quote detector; training found it.</span></summary>
+
+<p class="say"><strong>Say it:</strong> Tracking structure improves next-character prediction, so hidden units learn it.</p>
 
 None of this structure is hardcoded. Train a character-level LSTM on a big text and it discovers structure nobody labeled: Karpathy's models, trained on Shakespeare, Wikipedia markdown and the Linux source, keep quotes balanced, close brackets in the correct nested order, indent code and close XML tags properly. Individual hidden units become readable - one fires inside quotes, one inside URLs, one counts depth inside a `[[ ... ]]` link. Nobody designed the quote detector; training found that tracking it improved next-character prediction. Samples evolve in a telling order: word boundaries first, then short words, then long words, then themes that span many words (Karpathy, 2015).
 
 Why the state is unavoidable: in "hello", the first `l` is followed by `l`, the second by `o`. The same input needs different answers, so the model cannot decide from the character alone - it must know where it is.
 
-### RNN, LSTM and Transformer side by side
+</details>
+
+<details markdown="block" class="sec" id="rnn-lstm-transformer-side-by-side" open>
+<summary><span class="t">RNN, LSTM and Transformer side by side</span><span class="k">The Transformer pays for its power with a state that grows.</span></summary>
+
+<p class="say"><strong>Say it:</strong> Direct paths win on recall and parallelism; the bill is a KV cache that grows with length.</p>
 
 | | RNN | LSTM | Transformer |
 |---|---|---|---|
@@ -203,8 +268,12 @@ Why the state is unavoidable: in "hello", the first `l` is followed by `l`, the 
 
 The last two rows are worth a second look. The Transformer paid for its power with a state that grows. **Recurrence is not dead**: newer designs such as state-space models (Mamba) and RWKV revive it, keeping the fixed-size state while making training parallel.
 
-<details markdown="block">
-<summary>Connecting the dots</summary>
+Put a number on it: a Llama-3-8B-class model in FP16 uses about 128 KiB of KV cache per token — roughly 1 GiB at 8,000 tokens — while an RNN's state stays constant at any length.
+
+</details>
+
+<details markdown="block" class="sec" id="connecting-the-dots" open>
+<summary><span class="t">Connecting the dots</span><span class="k">Navigation: how this topic links to its neighbours</span></summary>
 
 | Direction | Topic | Link |
 |---|---|---|
@@ -217,7 +286,10 @@ The last two rows are worth a second look. The Transformer paid for its power wi
 
 </details>
 
-### Try it, then check yourself
+<details markdown="block" class="sec" id="try-it">
+<summary><span class="t">Try it</span><span class="k">Run it to see the numbers.</span></summary>
+
+<p class="say"><strong>Say it:</strong> Three short computations: forgetting, repeated multiplication, one LSTM step.</p>
 
 ```python
 import numpy as np
@@ -240,17 +312,62 @@ h = o * np.tanh(c)
 print(round(c, 3), round(h, 3))
 ```
 
-Then answer without looking back:
+</details>
 
-* Why does using the *same* weights at every step make vanishing and exploding gradients more likely?
-* Gradient clipping fixes one of the two problems. Which, and why not the other?
-* Why can a Transformer train on all positions at once, while an RNN cannot?
-* What does the LSTM's cell update have in common with a residual connection?
-* In the encoder-decoder setup, what breaks when the source sentence is 100 words long, and what did attention add?
-* Name a situation where a fixed-size recurrent state beats a growing KV cache.
+<details markdown="block" class="sec" id="check-yourself">
+<summary><span class="t">Check yourself</span><span class="k">Six questions — answer aloud before opening each one.</span></summary>
 
+Then answer without looking back: try each one aloud before opening its answer.
 
-### Sources
+**Question 1.** Why does using the *same* weights at every step make vanishing and exploding gradients more likely?
+
+<details class="answer"><summary>Answer</summary><p>The same matrix is applied at every step, so its effect compounds like a matrix raised to a high power. If the repeated factor is below 1 the gradient vanishes; above 1 it explodes. A feed-forward network has different weights in each layer, so its factors vary instead of repeating.</p></details>
+
+**Question 2.** Gradient clipping fixes one of the two problems. Which, and why not the other?
+
+<details class="answer"><summary>Answer</summary><p>Exploding. Clipping caps the gradient's norm, so an oversized update cannot diverge training. Vanishing is the opposite problem: the long-range signal has already been multiplied down to almost nothing, and rescaling a tiny gradient down — which is all clipping does — cannot bring it back.</p></details>
+
+**Question 3.** Why can a Transformer train on all positions at once, while an RNN cannot?
+
+<details class="answer"><summary>Answer</summary><p>In training the whole sequence is fed in together, so attention computes every position in parallel (a causal mask hides the future). An RNN cannot: step <em>t</em> needs <em>h(t-1)</em>, which needs <em>h(t-2)</em>, all the way back.</p></details>
+
+**Question 4.** What does the LSTM's cell update have in common with a residual connection?
+
+<details class="answer"><summary>Answer</summary><p>Both <strong>add</strong> a correction instead of overwriting: <code>c(t) = f ⊙ c(t-1) + i ⊙ g</code> here, <code>output = x + Sublayer(x)</code> in the Transformer. That additive path gives the gradient a direct route — a product of forget-gate values the network can learn to keep near 1, rather than repeatedly squashed matrix products.</p></details>
+
+**Question 5.** In the encoder-decoder setup, what breaks when the source sentence is 100 words long, and what did attention add?
+
+<details class="answer"><summary>Answer</summary><p>The whole source sentence is squeezed into the encoder's single final state — one fixed-size vector whether the sentence has 5 words or 100 — and the decoder must generate from that alone. Attention lets the decoder look back at every encoder state and weight them by relevance, per output step.</p></details>
+
+**Question 6.** Name a situation where a fixed-size recurrent state beats a growing KV cache.
+
+<details class="answer"><summary>Answer</summary><p>Streaming or very long inputs under a tight memory budget: the recurrent state is constant per step, while a KV cache grows with every token (about 128 KiB per token for a Llama-3-8B-class model in FP16 — roughly 1 GiB at 8,000 tokens). The price is recall: the fixed state forgets, the cache does not.</p></details>
+
+</details>
+
+<details markdown="block" class="sec" id="if-they-ask">
+<summary><span class="t">If they ask</span><span class="k">Likely follow-ups, in one breath each.</span></summary>
+
+**Why does clipping fix exploding gradients but not vanishing ones?**
+
+<details class="answer"><summary>Answer</summary><p>Clipping rescales an oversized gradient down to a maximum norm, so updates stay bounded and training does not diverge. A vanished gradient is already near zero — clipping passes small gradients through unchanged, and in any case it can only shrink, never restore, a signal that repeated multiplication has already erased.</p></details>
+
+**Why is the forget gate dated 2000, not 1997?**
+
+<details class="answer"><summary>Answer</summary><p>The original 1997 LSTM had input and output gates and a constant-weight cell path: memory, once written, was never erased. Gers, Schmidhuber and Cummins added the learnable forget gate in 2000 (<em>Learning to Forget</em>) so the cell could reset — essential for continual prediction over streams with changing structure.</p></details>
+
+**Why did attention start as an RNN add-on?**
+
+<details class="answer"><summary>Answer</summary><p>Bahdanau et al. (2014) added it to encoder-decoder RNN translation to fix the single-vector bottleneck: the decoder could look back at every encoder state instead of one summary. Three years later the Transformer kept self-attention, added positional encoding to supply the order recurrence gave for free, and dropped the RNN underneath.</p></details>
+
+**When does a fixed-size recurrent state beat a growing KV cache?**
+
+<details class="answer"><summary>Answer</summary><p>When memory or latency per step must stay bounded regardless of length — streaming audio, logs, or very long generation on limited hardware. The cache keeps every token exactly (about 128 KiB per token for a Llama-3-8B-class model in FP16); the recurrent state costs the same at token 10 and token 100,000, but only as a lossy summary.</p></details>
+
+</details>
+
+<details markdown="block" class="sec" id="sources">
+<summary><span class="t">Sources</span><span class="k">Primary papers first, then the two blog walkthroughs.</span></summary>
 
 * Sepp Hochreiter and Jürgen Schmidhuber, "Long Short-Term Memory," *Neural Computation* (1997): the original LSTM, with a constant-weight cell path and input/output gates.
 * Felix A. Gers, Jürgen Schmidhuber, and Fred Cummins, "Learning to Forget: Continual Prediction with LSTM," *Neural Computation* (2000): adds the forget gate.
@@ -258,3 +375,5 @@ Then answer without looking back:
 * Ashish Vaswani et al., [Attention Is All You Need](https://arxiv.org/abs/1706.03762) (2017): drops recurrence entirely; self-attention plus residual connections.
 * Chris Olah, [Understanding LSTM Networks](https://colah.github.io/posts/2015-08-Understanding-LSTMs/) (2015): the clearest walkthrough of the gates, the conveyor-belt cell state, and why long-term dependencies are hard.
 * Andrej Karpathy, [The Unreasonable Effectiveness of Recurrent Neural Networks](https://karpathy.github.io/2015/05/21/rnn-effectiveness/) (2015): character-level RNNs on real data, and what their hidden units learn.
+
+</details>
