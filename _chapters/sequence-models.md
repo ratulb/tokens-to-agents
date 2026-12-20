@@ -131,7 +131,7 @@ Two consequences:
 
 How far back a step needs to look decides how bad this gets. "The clouds are in the ___" needs only the last few tokens. "I grew up in France ... I speak fluent ___" needs a token from far back: recent context narrows it to a language, but only France picks French. In theory the state can carry that; in practice, as the gap grows, the gradient shrinks and the model fails to learn the connection (Olah, 2015).
 
-Clipping solves exploding. Nothing so cheap solves vanishing. That needed a new architecture.
+Clipping solves exploding: it can only shrink an oversized gradient down to a maximum norm. Nothing so cheap solves vanishing — a vanished gradient is already near zero, and shrinking cannot restore a signal that repeated multiplication has erased. That needed a new architecture.
 
 A common workaround is **truncated BPTT**: backpropagate through only the last *K* steps. It is cheap, and it caps how far back learning can reach.
 
@@ -153,7 +153,7 @@ The fix, proposed in 2014, was to let the decoder look back at *every* encoder s
 <details markdown="block" class="sec" id="lstm-gates" open>
 <summary><span class="t">LSTM: gates and a conveyor belt</span><span class="k">The cell is updated by adding, so a gate near 1 keeps the signal alive.</span></summary>
 
-The **LSTM** (1997, with the forget gate added in 2000) attacks vanishing gradients directly. It adds a second state, the **cell state** *c*, which acts as protected long-term memory. The hidden state *h* is the working output.
+The **LSTM** (1997, with the forget gate added in 2000) attacks vanishing gradients directly. The 1997 original had no forget gate — its cell path carried memory at constant weight, never erased; Gers et al. (2000) made forgetting learnable, so the cell can reset when the stream's structure changes. It adds a second state, the **cell state** *c*, which acts as protected long-term memory. The hidden state *h* is the working output.
 
 Three **gates** control the cell. Each gate outputs numbers between 0 and 1 for every memory slot, like a dimmer switch.
 
@@ -246,7 +246,7 @@ Why the state is unavoidable: in "hello", the first `l` is followed by `l`, the 
 
 The last two rows are worth a second look. The Transformer paid for its power with a state that grows. **Recurrence is not dead**: newer designs such as state-space models (Mamba) and RWKV revive it, keeping the fixed-size state while making training parallel.
 
-Put a number on it: a Llama-3-8B-class model in FP16 uses about 128 KiB of KV cache per token — roughly 1 GiB at 8,000 tokens — while an RNN's state stays constant at any length.
+Put a number on it: a Llama-3-8B-class model in FP16 uses about 128 KiB of KV cache per token — roughly 1 GiB at 8,000 tokens — while an RNN's state stays constant at any length. That constant cost suits streaming or very long inputs under a tight memory budget, at the price of lossy recall: the cache keeps every token exactly, the recurrent state only a summary.
 
 </details>
 
@@ -291,9 +291,9 @@ print(round(c, 3), round(h, 3))
 </details>
 
 <details markdown="block" class="sec" id="check-yourself">
-<summary><span class="t">Check yourself</span><span class="k">Six questions — answer aloud before opening each one.</span></summary>
+<summary><span class="t">Check yourself</span><span class="k">Six questions — answer each one before opening its answer.</span></summary>
 
-Then answer without looking back: try each one aloud before opening its answer.
+Then answer without looking back: try each one before opening its answer.
 
 **Question 1.** Why does using the *same* weights at every step make vanishing and exploding gradients more likely?
 
@@ -318,27 +318,6 @@ Then answer without looking back: try each one aloud before opening its answer.
 **Question 6.** Name a situation where a fixed-size recurrent state beats a growing KV cache.
 
 <details class="answer"><summary>Answer</summary><p>Streaming or very long inputs under a tight memory budget: the recurrent state is constant per step, while a KV cache grows with every token (about 128 KiB per token for a Llama-3-8B-class model in FP16 — roughly 1 GiB at 8,000 tokens). The price is recall: the fixed state forgets, the cache does not.</p></details>
-
-</details>
-
-<details markdown="block" class="sec" id="if-they-ask">
-<summary><span class="t">If they ask</span><span class="k">Likely follow-ups, in one breath each.</span></summary>
-
-**Why does clipping fix exploding gradients but not vanishing ones?**
-
-<details class="answer"><summary>Answer</summary><p>Clipping rescales an oversized gradient down to a maximum norm, so updates stay bounded and training does not diverge. A vanished gradient is already near zero — clipping passes small gradients through unchanged, and in any case it can only shrink, never restore, a signal that repeated multiplication has already erased.</p></details>
-
-**Why is the forget gate dated 2000, not 1997?**
-
-<details class="answer"><summary>Answer</summary><p>The original 1997 LSTM had input and output gates and a constant-weight cell path: memory, once written, was never erased. Gers, Schmidhuber and Cummins added the learnable forget gate in 2000 (<em>Learning to Forget</em>) so the cell could reset — essential for continual prediction over streams with changing structure.</p></details>
-
-**Why did attention start as an RNN add-on?**
-
-<details class="answer"><summary>Answer</summary><p>Bahdanau et al. (2014) added it to encoder-decoder RNN translation to fix the single-vector bottleneck: the decoder could look back at every encoder state instead of one summary. Three years later the Transformer kept self-attention, added positional encoding to supply the order recurrence gave for free, and dropped the RNN underneath.</p></details>
-
-**When does a fixed-size recurrent state beat a growing KV cache?**
-
-<details class="answer"><summary>Answer</summary><p>When memory or latency per step must stay bounded regardless of length — streaming audio, logs, or very long generation on limited hardware. The cache keeps every token exactly (about 128 KiB per token for a Llama-3-8B-class model in FP16); the recurrent state costs the same at token 10 and token 100,000, but only as a lossy summary.</p></details>
 
 </details>
 
