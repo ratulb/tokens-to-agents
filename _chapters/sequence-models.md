@@ -88,7 +88,7 @@ tanh(x) = (e^x - e^-x) / (e^x + e^-x)
 
 *Squashing.* Whatever goes in, the output is stuck in a fixed range:
 
-* **Bounded.** `-1 < tanh(x) < 1` for every finite `x`, and it never reaches either end. `tanh(0) = 0`, and it is odd: `tanh(-x) = -tanh(x)`.
+* **Bounded.** `-1 < tanh(x) < 1` for every finite `x`, and it never reaches either end. `tanh(0) = 0`, and flipping the sign of the input flips the sign of the output (`tanh(-x) = -tanh(x)`): `tanh(2) = 0.9640`, so `tanh(-2) = -0.9640`.
 * **Monotonic.** Strictly increasing: a bigger input always gives a bigger output.
 * **Saturating.** The larger `|x|`, the closer to ±1 and the flatter the curve: `tanh(1) = 0.7616`, `tanh(2) = 0.9640`, `tanh(3) = 0.9951`.
 * **Near-linear at 0.** The slope at the origin is exactly 1, so small inputs pass through almost unchanged.
