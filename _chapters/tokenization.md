@@ -53,7 +53,7 @@ Training a tokenizer is a series of design decisions, then one counting algorith
 | **Vocabulary size *V*** | When to stop | Tens of thousands up to 100,000+ |
 | **Special tokens** | Control symbols reserved up front | End-of-text, padding, chat markers |
 
-The corpus decision matters most. **A tokenizer is a statistical summary of the text it was trained on.** Whatever was common gets short codes. Whatever was rare gets split into many small pieces.
+The corpus decision matters most. **A tokenizer is a statistical summary of the text it was trained on.** Whatever was common gets single tokens. Whatever was rare gets split into many small pieces.
 
 ### BPE training, step by step
 
