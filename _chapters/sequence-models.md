@@ -45,7 +45,7 @@ That fixed size is the catch: every step rewrites the summary, so information ne
 
 Use the smallest possible RNN: one number as state, with `h(t) = tanh(1.0 · x(t) + 0.5 · h(t-1))` and `h(0) = 0`.
 
-Feed it a strong signal at step 1, then zero input thereafter. This is a controlled test, not a realistic sentence: with no new input to refresh or overwrite it, whatever happens to the state is the recurrence alone. Every number below passes through `tanh` — the nested note at the end of this section pins that function down.
+Feed it a strong signal at step 1, then zero input thereafter. This is a controlled test, not a realistic scenario: with no new input to refresh or overwrite it, whatever happens to the state is the recurrence alone. Every number below passes through `tanh` — the nested note at the end of this section pins that function down.
 
 **The numbers.** Start from `h(0) = 0`. Each step computes `z(t) = 1.0 · x(t) + 0.5 · h(t-1)`, then `h(t) = tanh(z(t))`:
 
