@@ -35,7 +35,7 @@ The tokenizer is **not neural**. It is built by counting, once, before the model
 | **Word** | Simple, short sequences | Huge vocabulary. Unseen words become an unknown token |
 | **Character** | Tiny vocabulary, no unknowns | Very long sequences |
 | **Subword** (BPE, WordPiece, Unigram) | Common words stay whole, rare words split into known pieces | Needs a trained vocabulary. Splits can look odd |
-| **Byte** | 256 symbols cover any text in any language. Nothing is ever unknown | Longer sequences, unless merges are learned on top |
+| **Byte** | 256 symbols cover any text in any language. Nothing is ever unknown | Long sequences — one token per byte, several per non-ASCII character — unless frequent byte pairs are merged into single tokens (BPE) |
 
 Modern LLMs mostly use **byte-level BPE**: subword merges, with bytes as the starting alphabet.
 
