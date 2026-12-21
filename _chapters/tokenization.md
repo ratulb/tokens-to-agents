@@ -171,7 +171,7 @@ Most strange behavior around text traces back to the tokenizer.
 * **Spaces are part of tokens.** `" cat"` (with a leading space) and `"cat"` are different tokens with different IDs. A stray trailing space in a prompt can change the output.
 * **Models do not see letters.** "strawberry" may arrive as a few chunks, not ten letters. Asking how many r's it has asks about characters *inside* those chunks: the model must infer them, not read them.
 * **Numbers are cut at arbitrary points.** "12345" may become `123` `45`, depending on the tokenizer. This is one reason arithmetic is harder than it looks.
-* **Unequal cost across languages.** The same sentence can need several times more tokens in an under-represented language.
+* **Unequal cost across languages.** The same message, not the same string: English "Hello, how are you?" and its translation can differ severalfold in token count, because a language thin in the tokenizer's corpus gets split into many small pieces.
 * **Under-trained tokens.** Some vocabulary entries appear in the vocabulary but almost never in the training data. They can behave erratically when they show up.
 * **Tokenizer and model are a pair.** Use the wrong tokenizer version and you get garbage with no error message. "The GPT-2 tokenizer" is three things together: the pre-tokenizer, the vocabulary, and the merge algorithm. Change any one and the IDs change.
 
