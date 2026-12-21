@@ -212,7 +212,17 @@ This additive path is the same idea as a **residual connection** in the [Transfo
 <details markdown="block" class="sec" id="lstm-cost">
 <summary><span class="t">What it costs</span><span class="k">About four times a plain RNN layer: 394,240 vs 98,560 parameters (128 inputs, hidden size 256).</span></summary>
 
-Four weight sets instead of one. With 128 inputs and a hidden size of 256, a plain RNN layer has 98,560 parameters and an LSTM layer has 394,240.
+Four weight sets instead of one. With 128 inputs and a hidden size of 256, each set — one gate, or the plain RNN cell — costs:
+
+```
+input weights (128 × 256):   32,768
+state weights (256 × 256):   65,536
+bias (one per hidden unit):     256
+                             --------
+one set in total:            98,560
+```
+
+A plain RNN uses one set: **98,560 parameters**. An LSTM computes four sets — forget, input, candidate, and output — so it uses `4 × 98,560 =` **394,240 parameters**.
 
 </details>
 
