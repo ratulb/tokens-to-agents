@@ -159,7 +159,7 @@ The fix, proposed in 2014, was to let the decoder look back at *every* encoder s
 
 The **LSTM** (1997, with the forget gate added in 2000) attacks vanishing gradients directly. The 1997 original had no forget gate — its cell path carried memory at constant weight, never erased; Gers et al. (2000) made forgetting learnable, so the cell can reset when the stream's structure changes. It adds a second state, the **cell state** *c*, which acts as protected long-term memory. The hidden state *h* is the working output.
 
-Three **gates** control the cell. Each gate outputs numbers between 0 and 1 for every memory slot, like a dimmer switch.
+Three **gates** control the cell. Each gate outputs numbers between 0 and 1 for every memory slot, like a dimmer switch. Here a slot is one position in the cell-state list: if the cell holds 256 numbers, it has 256 slots, and element *i* of a gate controls only element *i* of memory.
 
 * **Forget gate:** how much of the old memory to keep.
 * **Input gate:** how much of the new candidate to write.
@@ -180,7 +180,7 @@ c(t) = f ⊙ c(t-1) + i ⊙ g                new memory
 h(t) = o ⊙ tanh( c(t) )                  output
 ```
 
-(⊙ means element by element.)
+(⊙ means element by element: each gate value acts on the matching slot of memory.)
 
 </details>
 
@@ -203,9 +203,9 @@ The cell kept 90% of its old memory and wrote a little of the new candidate.
 
 Look at the update: `c(t) = f ⊙ c(t-1) + ...`. The memory is updated by *adding*, and the old memory is carried through, scaled by *f*. The gradient along the cell path is a product of *f* values, not of repeatedly squashed matrix products.
 
-If the forget gate stays near 1, the signal survives. Over 100 steps, `0.99^100 = 0.366`, compared with `0.9^100 = 0.00003` in the chart above. And the network *learns* the gate values, separately for each memory slot and each input.
+If the forget gate stays near 1, the signal survives. Over 100 steps, `0.99^100 = 0.366`, compared with `0.9^100 = 0.00003` in the chart above. And the network *learns* those values separately for each slot and each step: at every step it computes a fresh forget value for every slot from the current input and previous output, so one part of memory can be kept almost intact while another is largely erased.
 
-This additive path is the same idea as a **residual connection** in the [Transformer]({{ '/transformer/' | relative_url }}): `output = x + Sublayer(x)`. The mechanisms differ — LSTM gates learn per-slot coefficients for keeping and writing memory, while a residual connection simply adds the sublayer's output — but both give the gradient a direct additive route instead of repeated squashed multiplication. That route mitigates vanishing gradients; it does not guarantee retention, since the forget gate can still learn to discard.
+This additive path is the same idea as a **residual connection** in the [Transformer]({{ '/transformer/' | relative_url }}): `output = x + Sublayer(x)`. The mechanisms differ — LSTM gates learn separate keep and write amounts for each slot of memory, while a residual connection simply adds the sublayer's output — but both give the gradient a direct additive route instead of repeated squashed multiplication. That route mitigates vanishing gradients; it does not guarantee retention, since the forget gate can still learn to discard.
 
 </details>
 
