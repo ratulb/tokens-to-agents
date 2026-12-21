@@ -46,7 +46,7 @@ Training a tokenizer is a series of design decisions, then one counting algorith
 | Decision | What it controls | Typical choice |
 |---|---|---|
 | **Training corpus** | Which languages, code and jargon get efficient tokens | A sample of the model's own training data |
-| **Normalization** | Unicode form, case, whitespace | Light cleanup. Modern LLMs rarely lowercase |
+| **Normalization** | Unicode form: which code points spell a character — é as one code point (NFC) vs e + combining accent (NFD), visually identical but different bytes; also case and whitespace | Light cleanup. Modern LLMs rarely lowercase |
 | **Pre-tokenization** | Boundaries that merges may not cross | A regex that separates words, numbers and punctuation |
 | **Base alphabet** | The smallest symbols. Anything outside it would be unknown | 256 bytes |
 | **Algorithm** | How new pieces are chosen | BPE is the most common |
