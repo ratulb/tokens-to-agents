@@ -61,9 +61,9 @@ Step 1 by hand, from the long form: `z = 1.0·2 + 0.5·0 = 2`, and `tanh(2) = (e
 
 The signal from step 1 is nearly gone by step 5. Nothing decided to forget. The arithmetic did: each step multiplies the old state by one half, then squashes it.
 
-Keep two quantities apart in what follows. The State column above is the remaining value itself. The backward product below is a sensitivity: how much `h(5)` would move for a small change in `h(1)`. They are similar in size in this example, but they are not the same calculation. Remembering while reading is also only half the problem — training must send credit for a later error back to the earlier steps that contributed to it.
+Do not confuse these two drops. Forward, the stored signal drains away: the State column falls from 0.9640 at step 1 to 0.0548 at step 5. The product below measures sensitivity instead — if `h(1)` changed slightly, how much would `h(5)` change? Training needs that sensitivity because it must assign an error at step 5 back to the earlier steps that produced it.
 
-Now the same thing in reverse. When the model learns, the error signal must travel *back* from step 5 to step 1. Crossing one step multiplies it by that step's derivative times the weight, `W_h × (1 - h²)` - the last column. From step 5 to step 1 is four crossings, through the `tanh` of steps 5, 4, 3 and 2:
+Working backwards, crossing one step multiplies the sensitivity by that step's derivative times the weight, `W_h × (1 - h²)` — the last column. From step 5 to step 1 is four crossings, through the `tanh` of steps 5, 4, 3 and 2:
 
 ```
 0.4985 × 0.4940 × 0.4757 × 0.3997 = 0.0468
