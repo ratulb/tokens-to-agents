@@ -34,7 +34,7 @@ The tokenizer is **not neural**. It is built by counting, once, before the model
 |---|---|---|
 | **Word** | Simple, short sequences | Huge vocabulary. Unseen words become an unknown token |
 | **Character** | Tiny vocabulary, no unknowns | Very long sequences |
-| **Subword** (BPE, WordPiece, Unigram) | Common words stay whole, rare words split into known pieces | Needs a trained vocabulary. Splits can look odd |
+| **Subword** (BPE, WordPiece) | Common words stay whole, rare words split into known pieces | Needs a trained vocabulary. Splits can look odd |
 | **Byte** | 256 symbols cover any text in any language. Nothing is ever unknown | Long sequences — one token per byte, several per non-ASCII character — unless frequent byte pairs are merged into single tokens (BPE) |
 
 Modern LLMs mostly use **byte-level BPE**: subword merges, with bytes as the starting alphabet.
@@ -123,13 +123,10 @@ BPE is not the only way to choose pieces.
 |---|---|---|---|
 | **BPE** | Bottom-up | Merge the most frequent pair | GPT-2 onwards, Llama 3 (byte-level) |
 | **WordPiece** | Bottom-up | Merge the pair with the best score: count(ab) / (count(a) × count(b)). It favors pairs whose parts rarely appear apart | [BERT]({{ '/extras/bert/' | relative_url }}). Continuation pieces are marked with `##` |
-| **Unigram** | Top-down | Start with a large vocabulary. Repeatedly drop the tokens whose removal hurts corpus likelihood least | T5 and others, via SentencePiece |
 
 **Why the WordPiece score is not just frequency.** Suppose `qu` occurs 80 times, `q` 82 times and `u` 90 times: score = 80 / (82 × 90) = 0.011. Suppose `th` occurs more often, 100 times, but `t` and `h` are everywhere (`t` = 1,100, `h` = 900): score = 100 / (1,100 × 900) = 0.00010. BPE merges `th` first, because 100 > 80. WordPiece merges `qu` first: `q` is followed by `u` 80 of its 82 times, so the parts rarely appear apart, while `t` is followed by `h` only 100 of its 1,100 times. High co-occurrence is not enough — each part must also rarely show up without the other.
 
-**SentencePiece** is a library that trains BPE or Unigram directly on raw text. It treats whitespace as an ordinary symbol, so it needs no language-specific pre-tokenization.
-
-Unigram keeps probabilities, so one word can have several valid splits. It picks the most probable, or samples one during training as a form of regularization.
+**SentencePiece** is a library that trains BPE directly on raw text. It treats whitespace as an ordinary symbol, so it needs no language-specific pre-tokenization.
 
 ### Vocabulary size: the trade-off
 
