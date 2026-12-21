@@ -4,13 +4,13 @@ title: "Sequence Models: RNN and LSTM"
 chapter: 2
 permalink: /sequence-models/
 description: >
-  Recurrence, the running summary, vanishing gradients, and the LSTM gates that fixed them.
+  How RNNs remember sequences, why they forget, and how LSTM gates and attention changed the picture.
 ---
 
 ### Where the story starts
 Language is a **sequence**. Order matters ("dog bites man" is not "man bites dog"). Length varies. A model has to read inputs of any length using a fixed set of weights.
 
-The first serious answer was **recurrence**: read one token at a time and carry a summary forward. It worked well enough to power the first generation of neural translation and speech systems.
+One early successful neural answer was **recurrence**: read one token at a time and carry a summary forward. It worked well enough to power the first generation of neural translation and speech systems.
 
 Its failures are the reason everything in [Attention]({{ '/attention/' | relative_url }}) and the [Transformer]({{ '/transformer/' | relative_url }}) exists. Read this topic as a list of problems, because attention is the answer to each.
 
@@ -32,9 +32,11 @@ Think of reading a book one word at a time with a notepad of fixed size. After e
 Two properties define an RNN:
 
 * **Shared weights.** The same `W_x` and `W_h` are used at every step. That is how one set of weights handles any length.
-* **State is the only memory.** Whatever the next step needs must fit inside *h*.
+* **In this plain RNN, the state is the only memory.** Whatever the next step needs must fit inside *h*.
 
 For language modeling, the model reads tokens 1 to *t* and predicts token *t+1*. This is the same objective that the [Transformer]({{ '/transformer/' | relative_url }}) uses.
+
+That fixed size is the catch: every step rewrites the summary, so information needed later has to survive repeated rewrites. The next section tests exactly that with one number — write a strong signal once, then stop giving new input, and watch whether it survives.
 
 </details>
 
@@ -43,7 +45,7 @@ For language modeling, the model reads tokens 1 to *t* and predicts token *t+1*.
 
 Use the smallest possible RNN: one number as state, with `h(t) = tanh(1.0 · x(t) + 0.5 · h(t-1))` and `h(0) = 0`.
 
-Feed it a strong signal at step 1, then nothing. Every number below passes through `tanh` — the nested note at the end of this section pins that function down.
+Feed it a strong signal at step 1, then zero input thereafter. This is a controlled test, not a realistic sentence: with no new input to refresh or overwrite it, whatever happens to the state is the recurrence alone. Every number below passes through `tanh` — the nested note at the end of this section pins that function down.
 
 **The numbers.** Start from `h(0) = 0`. Each step computes `z(t) = 1.0 · x(t) + 0.5 · h(t-1)`, then `h(t) = tanh(z(t))`:
 
@@ -59,6 +61,8 @@ Step 1 by hand, from the long form: `z = 1.0·2 + 0.5·0 = 2`, and `tanh(2) = (e
 
 The signal from step 1 is nearly gone by step 5. Nothing decided to forget. The arithmetic did: each step multiplies the old state by one half, then squashes it.
 
+Keep two quantities apart in what follows. The State column above is the remaining value itself. The backward product below is a sensitivity: how much `h(5)` would move for a small change in `h(1)`. They are similar in size in this example, but they are not the same calculation. Remembering while reading is also only half the problem — training must send credit for a later error back to the earlier steps that contributed to it.
+
 Now the same thing in reverse. When the model learns, the error signal must travel *back* from step 5 to step 1. Crossing one step multiplies it by that step's derivative times the weight, `W_h × (1 - h²)` - the last column. From step 5 to step 1 is four crossings, through the `tanh` of steps 5, 4, 3 and 2:
 
 ```
@@ -69,10 +73,10 @@ The gradient reaching step 1 is under 5% of its original size. Step 1's own fact
 
 Notice why the factors sit near 0.5 and not near 1. From step 2 on, the state has decayed enough that `tanh` is in its near-linear zone, `1 - h² ≈ 1`, so the weight 0.5 does the shrinking. Step 1 itself, saturated at 0.9640, has the smallest derivative of all - if the state stayed saturated, the product would collapse even faster.
 
-For a sequence of *k* steps the product is roughly `0.5^k`: `0.5^10 ≈ 0.001`. That single line is the vanishing gradient. And if `|W_h|` were greater than 1, the factors could exceed 1 and the same product would grow - the exploding gradient.
+In this toy example, for a sequence of *k* steps the product is roughly `0.5^k` (an illustration for `W_h = 0.5` with `tanh` in its near-linear zone, not a universal RNN decay rate): `0.5^10 ≈ 0.001`. That single line is the vanishing gradient. And if `|W_h|` were greater than 1, the factors could exceed 1 and the same product would grow - the exploding gradient.
 
 <details markdown="block" class="sec" id="pin-down-tanh">
-<summary><span class="t">Pin down tanh</span><span class="k">Bounded in (-1, 1); its derivative is at most 1, and near 0 where it saturates.</span></summary>
+<summary><span class="t">Pin down tanh</span><span class="k">Bounded in (-1, 1); its derivative is at most 1, approaching 0 in saturation (|x| large).</span></summary>
 
 *Formula and equivalent forms.*
 
@@ -106,7 +110,7 @@ Two readings matter later. The derivative is **at most 1**, reached at `x = 0`. 
 <details markdown="block" class="sec" id="training-vanishing-gradient">
 <summary><span class="t">Training and the vanishing gradient</span><span class="k">The gradient is a product of k factors: below 1 it vanishes, above 1 it explodes.</span></summary>
 
-RNNs are trained by **backpropagation through time (BPTT)**. Unroll the loop across the sequence (the unrolled diagram above), and you get a very deep network in which every layer shares the same weights. Then run ordinary backpropagation through it.
+In training, each prediction is compared with its target, and the resulting error is used to adjust the weights. RNNs are trained by **backpropagation through time (BPTT)**. Unroll the loop across the sequence (the unrolled diagram above), and you get a very deep network in which every layer shares the same weights. Then run ordinary backpropagation through it.
 
 The gradient from step *t* back to step *t-k* is a product of *k* factors. If they are typically below 1, the product shrinks. If above 1, it grows.
 
@@ -122,7 +126,7 @@ The same number, multiplied repeatedly:
 
 Only a factor near 1.0 keeps a signal alive, and nothing in training holds it there.
 
-Why is this worse than in an ordinary deep network? Because the weights are *shared*. The same matrix is applied again and again, so its effect compounds, like `W` raised to a high power. In a feed-forward network each layer has different weights, and the factors vary.
+Why is this worse than in an ordinary deep network? Because the weights are *shared*. The same matrix is applied again and again, so its effect compounds, like `W` raised to a high power. Strictly, the culprit is repeated multiplication by per-step factors smaller than 1 in size (Jacobians, in vector form); shared weights make the same transformation recur, but sharing alone is not the whole cause. In a feed-forward network each layer has different weights, and the factors vary.
 
 Two consequences:
 
@@ -146,7 +150,7 @@ A common workaround is **truncated BPTT**: backpropagate through only the last *
 
 <div class="fig"><svg viewBox="0 0 830 236" role="img" aria-label="Encoder-decoder RNN with a single context vector, and attention looking back at every encoder state"><defs><marker id="f23a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="d-head"/></marker><marker id="f23r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="d-head-acc"/></marker></defs><rect x="10" y="62" width="82" height="46" rx="8" class="d-box"/><text x="51.0" y="90.0" text-anchor="middle" class="d-t">The</text><rect x="108" y="62" width="82" height="46" rx="8" class="d-box"/><text x="149.0" y="90.0" text-anchor="middle" class="d-t">cat</text><rect x="206" y="62" width="82" height="46" rx="8" class="d-box"/><text x="247.0" y="90.0" text-anchor="middle" class="d-t">sat</text><rect x="304" y="62" width="82" height="46" rx="8" class="d-box"/><text x="345.0" y="90.0" text-anchor="middle" class="d-t">down</text><line x1="94" y1="85" x2="105" y2="85" class="d-line" marker-end="url(#f23a)"/><line x1="192" y1="85" x2="203" y2="85" class="d-line" marker-end="url(#f23a)"/><line x1="290" y1="85" x2="301" y2="85" class="d-line" marker-end="url(#f23a)"/><line x1="388" y1="85" x2="400" y2="85" class="d-line" marker-end="url(#f23a)"/><rect x="402" y="56" width="110" height="58" rx="8" class="d-hi"/><text x="457.0" y="82.0" text-anchor="middle" class="d-t">one vector</text><text x="457.0" y="99.0" text-anchor="middle" class="d-ts">whole sentence</text><line x1="514" y1="85" x2="537" y2="85" class="d-line" marker-end="url(#f23a)"/><rect x="540" y="62" width="82" height="46" rx="8" class="d-box"/><text x="581.0" y="90.0" text-anchor="middle" class="d-t">y1</text><rect x="638" y="62" width="82" height="46" rx="8" class="d-box"/><text x="679.0" y="90.0" text-anchor="middle" class="d-t">y2</text><rect x="736" y="62" width="82" height="46" rx="8" class="d-box"/><text x="777.0" y="90.0" text-anchor="middle" class="d-t">y3</text><line x1="624" y1="85" x2="635" y2="85" class="d-line" marker-end="url(#f23a)"/><line x1="722" y1="85" x2="733" y2="85" class="d-line" marker-end="url(#f23a)"/><text x="173" y="48" text-anchor="middle" class="d-h">Encoder RNN reads the source</text><text x="457" y="40" text-anchor="middle" class="d-h">bottleneck</text><text x="681" y="48" text-anchor="middle" class="d-h">Decoder RNN writes the output</text><path d="M51 110 Q352 240 652 111" class="d-att" stroke-dasharray="5 4" marker-end="url(#f23r)"/><path d="M149 110 Q410 223 670 111" class="d-att" stroke-dasharray="5 4" marker-end="url(#f23r)"/><path d="M247 110 Q468 205 688 111" class="d-att" stroke-dasharray="5 4" marker-end="url(#f23r)"/><path d="M345 110 Q526 187 706 111" class="d-att" stroke-dasharray="5 4" marker-end="url(#f23r)"/><text x="415" y="218" text-anchor="middle" class="d-ts">Attention (added to RNNs in 2014): a decoder step may look back at every encoder state</text></svg><div class="figcap">The encoder-decoder RNN forces the whole source sentence through one vector. Attention was added to fix that.</div></div>
 
-The fix, proposed in 2014, was to let the decoder look back at *every* encoder state and weight them by relevance. That is attention. It first appeared as an add-on to RNNs. Three years later the Transformer showed that the RNN underneath was no longer needed ([Attention]({{ '/attention/' | relative_url }}) and [Transformer]({{ '/transformer/' | relative_url }})).
+The fix, proposed in 2014, was to let the decoder look back at *every* encoder state and weight them by relevance. That is attention. It first appeared as an add-on to RNNs. Three years later the Transformer showed that the RNN underneath was no longer needed ([Attention]({{ '/attention/' | relative_url }}) and [Transformer]({{ '/transformer/' | relative_url }})). Before abandoning recurrence, though, the LSTM tried to repair its memory path directly: keep the loop, but give memory a protected additive route and learned control over what is kept, written, and revealed.
 
 </details>
 
@@ -201,7 +205,7 @@ Look at the update: `c(t) = f ⊙ c(t-1) + ...`. The memory is updated by *addin
 
 If the forget gate stays near 1, the signal survives. Over 100 steps, `0.99^100 = 0.366`, compared with `0.9^100 = 0.00003` in the chart above. And the network *learns* the gate values, separately for each memory slot and each input.
 
-This additive path is the same idea as a **residual connection** in the [Transformer]({{ '/transformer/' | relative_url }}): `output = x + Sublayer(x)`. The route that makes deep Transformers trainable is the route the LSTM found for long sequences.
+This additive path is the same idea as a **residual connection** in the [Transformer]({{ '/transformer/' | relative_url }}): `output = x + Sublayer(x)`. The mechanisms differ — LSTM gates learn per-slot coefficients for keeping and writing memory, while a residual connection simply adds the sublayer's output — but both give the gradient a direct additive route instead of repeated squashed multiplication. That route mitigates vanishing gradients; it does not guarantee retention, since the forget gate can still learn to discard.
 
 </details>
 
@@ -237,7 +241,7 @@ Why the state is unavoidable: in "hello", the first `l` is followed by `l`, the 
 
 | | RNN | LSTM | Transformer |
 |---|---|---|---|
-| **Path between token 1 and token n** | *n* steps | *n* steps, but gated | 1 step |
+| **Path between token 1 and token n** | *n* steps | *n* steps, but gated | 1 step (direct attention path in a layer) |
 | **Training across positions** | Sequential | Sequential | Parallel |
 | **What the model remembers** | One small state, overwritten each step | State plus a protected cell | Every earlier token stays visible |
 | **Compute per sequence** | Grows with *n* | Grows with *n* | Grows with *n*² |
