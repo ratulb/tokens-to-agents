@@ -489,7 +489,7 @@ A 2026 survey covers RL-driven diffusion models: using reinforcement learning as
 
 ## Check Yourself
 
-The mathematical versions of the checks that the presentation chapter can no longer ask:
+The mathematical versions of the checks that the Diffusion topic can no longer ask:
 
 **What does a diffusion network predict, and how is that scored?** The noise that was added (or, in flow matching, a velocity). It is scored by mean squared error, a regression loss - unlike the cross-entropy used for next-token prediction.
 

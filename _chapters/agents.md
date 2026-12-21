@@ -439,7 +439,7 @@ Around these controls sits the operating envelope:
 - Tracing of every model call, tool call, and approval. Detection after an incident depends on the record.
 - Staged exposure: shadow operation beside human operators first, then assisted suggestions, then a defined slice of work under monitoring.
 
-[Ops]({{ '/ops-landscape/' | relative_url }}) covers the release machinery (bundles, retention, rollout, rollback) that makes it safe to widen each stage. Because agents act in the world, observation, budgets, and release discipline are first-order concerns, and they are the subject of the next chapter.
+[Ops]({{ '/ops-landscape/' | relative_url }}) covers the release machinery (bundles, retention, rollout, rollback) that makes it safe to widen each stage. Because agents act in the world, observation, budgets, and release discipline are first-order concerns, and they are the subject of the next topic.
 
 ### The end state: an agent in production
 

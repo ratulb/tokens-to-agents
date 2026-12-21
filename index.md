@@ -4,7 +4,7 @@ title: From Tokens to Agents
 ---
 
 
-An interview presentation on modern AI systems: how text becomes tokens, how tokens become Transformers, and how Transformers became agents.
+A guide to modern AI systems: how text becomes tokens, how tokens become Transformers, and how Transformers became agents.
 
 The thread that connects the pieces: each idea exists because the previous one hit a wall. Present it in that order and every design decision becomes a response to a problem you have just named.
 
