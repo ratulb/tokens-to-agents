@@ -26,7 +26,7 @@ Think of a lookup in a library.
 * **Key:** the label on each book's cover.
 * **Value:** what is inside each book.
 
-You compare your note with every spine and score the matches. Then you read a blend of all the books, weighted by those scores.
+You compare your note with every cover and score the matches. Then you read a blend of all the books, weighted by those scores.
 
 If you think in code: a dictionary returns one value for an exact key match. Attention is a *soft* dictionary. It returns a weighted average of all values, weighted by how close the query is to each key.
 
