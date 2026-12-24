@@ -23,7 +23,7 @@ Attention is the fix for the sequence-model wall, applied to the [Tokenization](
 Think of a lookup in a library.
 
 * **Query:** the question on your sticky note.
-* **Key:** the label on each book's spine.
+* **Key:** the label on each book's cover.
 * **Value:** what is inside each book.
 
 You compare your note with every spine and score the matches. Then you read a blend of all the books, weighted by those scores.
