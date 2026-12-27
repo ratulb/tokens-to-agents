@@ -137,7 +137,7 @@ This presentation follows the thread from tokens to agents. It leaves out severa
 
 Each could be added as a topic.
 
-### Key sources to cite
+### Key sources
 
 * Hochreiter and Schmidhuber, *Long Short-Term Memory* (1997)
 * Bahdanau, Cho and Bengio, [Neural Machine Translation by Jointly Learning to Align and Translate](https://arxiv.org/abs/1409.0473) (2014) [In short →]({{ '/extras/paper-gists/' | relative_url }}#bahdanau2014)
