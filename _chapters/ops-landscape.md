@@ -13,7 +13,6 @@ description: >
 
 A model on a whiteboard is worth nothing until it runs reliably for real users. **Ops** is the discipline of keeping a system alive after it ships.
 
-The earlier topics each left a bill:
 
 * **[Tokenization]({{ '/tokenization/' | relative_url }}):** every request is metered in tokens.
 * **[Attention]({{ '/attention/' | relative_url }}):** a longer context costs more than proportionally.
