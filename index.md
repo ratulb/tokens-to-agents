@@ -37,7 +37,7 @@ Every step is a response to the wall the previous step hit. If you can name the 
 
 Read the orange text as the problem and the next box as the answer.
 
-The order of topics follows the story, not the pipeline. A request actually flows the other way: tokenizer first, then the model, then the loop around it. [Tokenization]({{ '/tokenization/' | relative_url }}) sits after [Sequence Models]({{ '/sequence-models/' | relative_url }}) because the history makes more sense that way: you see what the sequence models struggled with before you meet the units they struggled over.
+The order of topics follows the story. A request actually flows the other way: tokenizer first, then the model, then the loop around it. [Tokenization]({{ '/tokenization/' | relative_url }}) sits after [Sequence Models]({{ '/sequence-models/' | relative_url }}) because the history makes more sense that way: you see what the sequence models struggled with before you meet the units they struggled over.
 
 [Diffusion]({{ '/diffusion/' | relative_url }}) is the same recipe aimed at everything without a natural next token: images, and now text. It is where the Transformer becomes an engine inside another generative process, and where the generation loop changes shape.
 
