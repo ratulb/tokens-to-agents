@@ -78,8 +78,6 @@ The same patterns show up in different costumes. Spotting them is the fastest wa
 | **Compress, then work** | Do the heavy work in a smaller space | Tokens and embeddings ([Tokenization]({{ '/tokenization/' | relative_url }})), VAE latents ([Diffusion]({{ '/diffusion/' | relative_url }})), low-rank adapters ([Post-Training]({{ '/post-training/' | relative_url }})), context compaction ([Agents]({{ '/agents/' | relative_url }})) |
 | **Build one part, freeze it, build on top** | A fixed front end, a learned back end | The tokenizer ([Tokenization]({{ '/tokenization/' | relative_url }})), the VAE ([Diffusion]({{ '/diffusion/' | relative_url }})), the frozen reference model ([Post-Training]({{ '/post-training/' | relative_url }})), pinned model versions and release bundles ([Ops]({{ '/ops-landscape/' | relative_url }})) |
 | **Three kinds of memory** | A fixed state, a full visible context, or external text | RNN hidden state ([Sequence Models]({{ '/sequence-models/' | relative_url }})), attention and the KV cache ([Attention]({{ '/attention/' | relative_url }}), [Transformer]({{ '/transformer/' | relative_url }}), [Ops]({{ '/ops-landscape/' | relative_url }})), agent memory and RAG ([Agents]({{ '/agents/' | relative_url }})) |
-| **Proxies get gamed** | A measurable stand-in for what you want will be optimized against | Reward hacking and length bias ([Post-Training]({{ '/post-training/' | relative_url }})), image metrics that miss prompt fidelity ([Diffusion]({{ '/diffusion/' | relative_url }})), biased LLM judges ([Ops]({{ '/ops-landscape/' | relative_url }})) |
-| **Uncertainty grows up the stack** | From deterministic code to systems that choose their own path | [Ops]({{ '/ops-landscape/' | relative_url }}), layer by layer |
 
 </details>
 
@@ -126,20 +124,6 @@ Each of these is derived in its topic. Together they give a feel for the scale.
 
 Three clashes to watch. *V* means vocabulary size in [Tokenization]({{ '/tokenization/' | relative_url }}) and the [Transformer]({{ '/transformer/' | relative_url }}), and V means the value matrix in [Attention]({{ '/attention/' | relative_url }}). *t* is a position in a sequence in [Sequence Models]({{ '/sequence-models/' | relative_url }}), but a noise level in [Diffusion]({{ '/diffusion/' | relative_url }}). And *r* means a reward score in one place and a rank in another. Context makes each clear.
 
-### How to use this presentation
-
-| If you want... | Present |
-|---|---|
-| The 15-minute tour | Big Picture, then [Attention]({{ '/attention/' | relative_url }}), [Transformer]({{ '/transformer/' | relative_url }}), [Post-Training]({{ '/post-training/' | relative_url }}), [Agents]({{ '/agents/' | relative_url }}) |
-| The 45–60 minute deep dive | Big Picture, [Tokenization]({{ '/tokenization/' | relative_url }}), [Sequence Models]({{ '/sequence-models/' | relative_url }}), [Attention]({{ '/attention/' | relative_url }}), [Transformer]({{ '/transformer/' | relative_url }}), [Diffusion]({{ '/diffusion/' | relative_url }}), [Post-Training]({{ '/post-training/' | relative_url }}), [Agents]({{ '/agents/' | relative_url }}), [Ops]({{ '/ops-landscape/' | relative_url }}) |
-| To see why Transformers exist | [Sequence Models]({{ '/sequence-models/' | relative_url }}), [Attention]({{ '/attention/' | relative_url }}), [Transformer]({{ '/transformer/' | relative_url }}) |
-| To see how text enters a model | [Tokenization]({{ '/tokenization/' | relative_url }}), then [Transformer]({{ '/transformer/' | relative_url }}) |
-| To see how assistants and reasoning models are made | [Transformer]({{ '/transformer/' | relative_url }}), then [Post-Training]({{ '/post-training/' | relative_url }}) |
-| To build or run LLM applications | [Transformer]({{ '/transformer/' | relative_url }}), [Post-Training]({{ '/post-training/' | relative_url }}), [Agents]({{ '/agents/' | relative_url }}), [Ops]({{ '/ops-landscape/' | relative_url }}) |
-| To understand image and video generation | [Attention]({{ '/attention/' | relative_url }}) and [Transformer]({{ '/transformer/' | relative_url }}) first, then [Diffusion]({{ '/diffusion/' | relative_url }}) |
-| To test yourself | [Self-Check Exercises]({{ '/exercises/' | relative_url }}), then revisit the topic each miss points to |
-
-Most topics end the same way: a collapsible **Connecting the dots** table that links the topic to its neighbors, and a **Try it** block with code you can run and questions to answer from memory. Self-Check Exercises is the exception — it is those questions, collected in one place.
 
 ### Not covered yet
 
