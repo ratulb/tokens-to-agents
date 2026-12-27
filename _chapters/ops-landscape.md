@@ -180,7 +180,7 @@ An agent's failure is not a bad prediction. It is a bad plan, carried out. This 
 
 | Direction | Topic | Link |
 |---|---|---|
-| ← | [RNN and LSTM]({{ '/sequence-models/' | relative_url }}) | A recurrent model keeps a fixed-size state, so its memory need per request is constant. A Transformer's KV cache grows, which is what the diagram prices |
+| ← | [RNN and LSTM]({{ '/sequence-models/' | relative_url }}) | A recurrent model keeps a fixed-size state, so its memory need per request is constant. A Transformer's KV cache grows |
 | ← | [Tokenization]({{ '/tokenization/' | relative_url }}) | Tokens are the unit of billing. The tokenizer version belongs in the release bundle |
 | ← | [Attention]({{ '/attention/' | relative_url }}) | Context length drives both prompt-processing time and cache size |
 | ← | [The Transformer]({{ '/transformer/' | relative_url }}) | Weights plus KV cache set capacity. The sequential generation loop sets per-token speed |
